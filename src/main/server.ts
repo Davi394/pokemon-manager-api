@@ -1,3 +1,4 @@
+import { env } from '@infrastructure/config/env';
 import express from 'express';
 import { setupSwagger } from '@main/config/swagger';
 import { pokemonRoutes } from '@infrastructure/http/routes/pokemon.routes';
@@ -20,7 +21,7 @@ app.use('/api/v1', trainerRoutes);
 // 3. Middleware Global de Erros (OBRIGATORIAMENTE NO FINAL)
 app.use(errorHandler);
 
-const PORT = 3333;
+const PORT = env.PORT;
 
 app.listen(PORT, () => {
   console.log(`🚀 [server]: Servidor rodando em http://localhost:${PORT}`);
