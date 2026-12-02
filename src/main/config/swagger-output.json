@@ -16,6 +16,10 @@
       "description": "Cadastro e autenticação de treinadores"
     },
     {
+      "name": "Me",
+      "description": "Time do treinador autenticado (requer token Bearer)"
+    },
+    {
       "name": "Pokemons",
       "description": "Catálogo local de Pokémons"
     },
@@ -125,6 +129,101 @@
             }
           }
         }
+      }
+    },
+    "/me/team/catch": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Captura um Pokémon para o time do treinador autenticado",
+        "description": "O ID do treinador vem do token JWT, não da URL. Limite: 6 Pokémons no time ativo.",
+        "responses": {
+          "201": {
+            "description": "Pokémon capturado com sucesso."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "404": {
+            "description": "Treinador ou Pokémon não encontrado."
+          },
+          "409": {
+            "description": "Time já possui 6 Pokémons."
+          },
+          "502": {
+            "description": "PokéAPI indisponível."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pokemonName"
+                ],
+                "properties": {
+                  "pokemonName": {
+                    "type": "string",
+                    "example": "pikachu"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/team/{captureId}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Solta um Pokémon do time do treinador autenticado",
+        "description": "Apenas o dono da captura pode soltá-la.",
+        "parameters": [
+          {
+            "name": "captureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID (UUID) da captura."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pokémon solto com sucesso (sem corpo)."
+          },
+          "400": {
+            "description": "ID da captura inválido."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "A captura pertence a outro treinador."
+          },
+          "404": {
+            "description": "Captura não encontrada."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/pokemons": {
@@ -443,7 +542,7 @@
           "Trainers"
         ],
         "summary": "Captura um Pokémon para o time do treinador",
-        "description": "Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.",
+        "description": "Exige token. O trainerId da URL precisa ser o do treinador autenticado. Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.",
         "parameters": [
           {
             "name": "trainerId",
@@ -462,6 +561,12 @@
           "400": {
             "description": "Dados de entrada inválidos."
           },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "O trainerId não é o do treinador autenticado."
+          },
           "404": {
             "description": "Treinador ou Pokémon não encontrado."
           },
@@ -472,6 +577,11 @@
             "description": "PokéAPI indisponível."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -526,6 +636,13 @@
     }
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
       "Pokemon": {
         "type": "object",

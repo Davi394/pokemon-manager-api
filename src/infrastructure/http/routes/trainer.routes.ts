@@ -6,6 +6,7 @@ import {
   createTrainerBodySchema,
   trainerIdParamsSchema,
 } from '@infrastructure/http/schemas/trainer.schema';
+import { ensureAuthenticated } from '@infrastructure/http/middlewares/ensureAuthenticated';
 
 const trainerRoutes = Router();
 const trainerController = makeTrainerController();
@@ -44,6 +45,7 @@ trainerRoutes.post(
 
 trainerRoutes.post(
   '/trainers/:trainerId/captures',
+  ensureAuthenticated,
   validateRequest({
     params: trainerIdParamsSchema,
     body: capturePokemonBodySchema,
@@ -52,7 +54,8 @@ trainerRoutes.post(
     /*
       #swagger.tags = ['Trainers']
       #swagger.summary = 'Captura um Pokémon para o time do treinador'
-      #swagger.description = 'Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.'
+      #swagger.description = 'Exige token. O trainerId da URL precisa ser o do treinador autenticado. Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.'
+      #swagger.security = [{ "bearerAuth": [] }]
       #swagger.parameters['trainerId'] = {
         in: 'path',
         required: true,
@@ -75,6 +78,8 @@ trainerRoutes.post(
       }
       #swagger.responses[201] = { description: 'Pokémon capturado com sucesso.' }
       #swagger.responses[400] = { description: 'Dados de entrada inválidos.' }
+      #swagger.responses[401] = { description: 'Token ausente, inválido ou expirado.' }
+      #swagger.responses[403] = { description: 'O trainerId não é o do treinador autenticado.' }
       #swagger.responses[404] = { description: 'Treinador ou Pokémon não encontrado.' }
       #swagger.responses[409] = { description: 'Time já possui 6 Pokémons.' }
       #swagger.responses[502] = { description: 'PokéAPI indisponível.' }

@@ -6,6 +6,7 @@ import { pokedexRoutes } from '@infrastructure/http/routes/pokedex.routes';
 import { trainerRoutes } from '@infrastructure/http/routes/trainer.routes';
 import { errorHandler } from '@infrastructure/http/middlewares/errorHandler';
 import { authRoutes } from '@infrastructure/http/routes/auth.routes';
+import { meRoutes } from '@infrastructure/http/routes/me.routes';
 
 const app = express();
 
@@ -16,6 +17,7 @@ setupSwagger(app);
 
 // 2. Rotas dos módulos (cada arquivo declara o caminho do seu recurso)
 app.use('/api/v1', authRoutes);
+app.use('/api/v1', meRoutes);
 app.use('/api/v1', pokemonRoutes);
 app.use('/api/v1', pokedexRoutes);
 app.use('/api/v1', trainerRoutes);

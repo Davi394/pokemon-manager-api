@@ -2,7 +2,10 @@ import { Request, Response } from 'express';
 import { CreateTrainerUseCase } from '@application/useCases/createTrainer';
 import { CapturePokemonUseCase } from '@application/useCases/capturePokemon';
 import { GetTrainerTeamUseCase } from '@application/useCases/getTrainerTeam';
+import { ReleasePokemonUseCase } from '@application/useCases/releasePokemon';
 import { Capture } from '@domain/entities/capture';
+import { ForbiddenError } from '@domain/errors/forbidden.error';
+import { UnauthorizedError } from '@domain/errors/unauthorized.error';
 import { toTrainerResponse } from '@infrastructure/http/dtos/trainer.dto';
 
 export class TrainerController {
@@ -10,6 +13,7 @@ export class TrainerController {
     private createTrainerUseCase: CreateTrainerUseCase,
     private capturePokemonUseCase: CapturePokemonUseCase,
     private getTrainerTeamUseCase: GetTrainerTeamUseCase,
+    private releasePokemonUseCase: ReleasePokemonUseCase,
   ) {}
 
   async create(req: Request, res: Response): Promise<Response> {
@@ -29,8 +33,32 @@ export class TrainerController {
     });
   }
 
+  // Rota da Entrega 2, agora protegida
   async capture(req: Request, res: Response): Promise<Response> {
     const trainerId = req.params.trainerId as string;
+    const { pokemonName } = req.body;
+
+    // Só o próprio treinador pode capturar para o seu time
+    if (trainerId !== this.getAuthenticatedTrainerId(req)) {
+      throw new ForbiddenError(
+        'Você só pode capturar Pokémons para o seu próprio time.',
+      );
+    }
+
+    const capture = await this.capturePokemonUseCase.execute({
+      trainerId,
+      pokemonName,
+    });
+
+    return res.status(201).json({
+      message: 'Pokémon capturado com sucesso!',
+      data: this.formatCapture(capture),
+    });
+  }
+
+  // POST /me/team/catch: o treinador vem do token, não da URL
+  async catchPokemon(req: Request, res: Response): Promise<Response> {
+    const trainerId = this.getAuthenticatedTrainerId(req);
     const { pokemonName } = req.body;
 
     const capture = await this.capturePokemonUseCase.execute({
@@ -42,6 +70,16 @@ export class TrainerController {
       message: 'Pokémon capturado com sucesso!',
       data: this.formatCapture(capture),
     });
+  }
+
+  // DELETE /me/team/:captureId: só o dono solta
+  async release(req: Request, res: Response): Promise<Response> {
+    const trainerId = this.getAuthenticatedTrainerId(req);
+    const captureId = req.params.captureId as string;
+
+    await this.releasePokemonUseCase.execute({ trainerId, captureId });
+
+    return res.status(204).send();
   }
 
   async team(req: Request, res: Response): Promise<Response> {
@@ -60,6 +98,15 @@ export class TrainerController {
         team: team.map((capture) => this.formatCapture(capture)),
       },
     });
+  }
+
+  // Quem preenche req.user é o ensureAuthenticated, que roda antes nas rotas protegidas
+  private getAuthenticatedTrainerId(req: Request): string {
+    if (!req.user) {
+      throw new UnauthorizedError('Treinador não autenticado.');
+    }
+
+    return req.user.id;
   }
 
   // Formato de saída de uma captura (reutilizado na listagem do time)

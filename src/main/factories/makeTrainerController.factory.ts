@@ -6,6 +6,7 @@ import { PrismaCaptureRepository } from '@infrastructure/database/prisma/prismaC
 import { TrainerController } from '@infrastructure/http/controllers/trainer.controller';
 import { BcryptHashProvider } from '@infrastructure/providers/bcryptHash.provider';
 import { FetchPokeApiGateway } from '@infrastructure/providers/fetchPokeApi.gateway';
+import { ReleasePokemonUseCase } from '@application/useCases/releasePokemon';
 
 const trainerRepository = new PrismaTrainerRepository();
 const captureRepository = new PrismaCaptureRepository();
@@ -27,9 +28,12 @@ export function makeTrainerController(): TrainerController {
     captureRepository,
   );
 
+  const releasePokemonUseCase = new ReleasePokemonUseCase(captureRepository);
+
   return new TrainerController(
     createTrainerUseCase,
     capturePokemonUseCase,
     getTrainerTeamUseCase,
+    releasePokemonUseCase,
   );
 }

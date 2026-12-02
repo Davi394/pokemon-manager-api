@@ -59,3 +59,10 @@ export const capturePokemonBodySchema = z.object({
 export type CreateTrainerBody = z.infer<typeof createTrainerBodySchema>;
 export type TrainerIdParams = z.infer<typeof trainerIdParamsSchema>;
 export type CapturePokemonBody = z.infer<typeof capturePokemonBodySchema>;
+
+// DELETE /me/team/:captureId (id que não é UUID → 400)
+export const captureIdParamsSchema = z.object({
+  captureId: z.string().uuid('O ID da captura deve ser um UUID válido'),
+});
+
+export type CaptureIdParams = z.infer<typeof captureIdParamsSchema>;
