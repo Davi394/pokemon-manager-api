@@ -1,18 +1,22 @@
-// src/main/factories/makeTrainerController.factory.ts
 import { CreateTrainerUseCase } from '@application/useCases/createTrainer';
 import { CapturePokemonUseCase } from '@application/useCases/capturePokemon';
 import { GetTrainerTeamUseCase } from '@application/useCases/getTrainerTeam';
 import { PrismaTrainerRepository } from '@infrastructure/database/prisma/prismaTrainer.repository';
 import { PrismaCaptureRepository } from '@infrastructure/database/prisma/prismaCapture.repository';
 import { TrainerController } from '@infrastructure/http/controllers/trainer.controller';
+import { BcryptHashProvider } from '@infrastructure/providers/bcryptHash.provider';
 import { FetchPokeApiGateway } from '@infrastructure/providers/fetchPokeApi.gateway';
 
 const trainerRepository = new PrismaTrainerRepository();
 const captureRepository = new PrismaCaptureRepository();
 const pokeApiGateway = new FetchPokeApiGateway();
+const hashProvider = new BcryptHashProvider();
 
 export function makeTrainerController(): TrainerController {
-  const createTrainerUseCase = new CreateTrainerUseCase(trainerRepository);
+  const createTrainerUseCase = new CreateTrainerUseCase(
+    trainerRepository,
+    hashProvider,
+  );
   const capturePokemonUseCase = new CapturePokemonUseCase(
     trainerRepository,
     captureRepository,

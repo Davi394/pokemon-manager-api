@@ -1,10 +1,15 @@
 import { randomUUID } from 'crypto';
 
+// Papéis de acesso (RBAC)
+export type TrainerRole = 'TRAINER' | 'GYM_LEADER';
+
 export interface TrainerProps {
   id?: string;
   name: string;
   email: string;
   city: string;
+  passwordHash: string;
+  role?: TrainerRole;
 }
 
 export class Trainer {
@@ -14,6 +19,7 @@ export class Trainer {
     this.props = {
       ...props,
       id: props.id ?? randomUUID(),
+      role: props.role ?? 'TRAINER',
     };
   }
 
@@ -31,5 +37,13 @@ export class Trainer {
 
   get city() {
     return this.props.city;
+  }
+
+  get passwordHash() {
+    return this.props.passwordHash;
+  }
+
+  get role() {
+    return this.props.role;
   }
 }

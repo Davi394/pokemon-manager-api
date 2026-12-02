@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+// Sem .trim(): espaços fazem parte da senha.
+export const passwordSchema = z
+  .string({
+    required_error: 'A senha é obrigatória',
+    invalid_type_error: 'A senha deve ser um texto',
+  })
+  .min(8, 'A senha deve ter no mínimo 8 caracteres')
+  .max(72, 'A senha deve ter no máximo 72 caracteres')
+  .regex(/\d/, 'A senha deve conter pelo menos 1 número')
+  .regex(/[^A-Za-z0-9]/, 'A senha deve conter pelo menos 1 caractere especial');
+
 export const createTrainerBodySchema = z.object({
   name: z
     .string({
@@ -23,6 +34,7 @@ export const createTrainerBodySchema = z.object({
     })
     .trim()
     .min(2, 'A cidade deve ter no mínimo 2 caracteres'),
+  password: passwordSchema,
 });
 
 export const trainerIdParamsSchema = z.object({

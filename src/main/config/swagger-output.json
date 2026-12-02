@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "2.0.0",
+    "version": "3.0.0",
     "title": "PokéManager API",
     "description": "API para gerenciamento de Pokémons desenvolvida na disciplina Tópicos Especiais em Engenharia de Software (UFF)"
   },
@@ -11,6 +11,10 @@
     }
   ],
   "tags": [
+    {
+      "name": "Auth",
+      "description": "Cadastro e autenticação de treinadores"
+    },
     {
       "name": "Pokemons",
       "description": "Catálogo local de Pokémons"
@@ -25,6 +29,60 @@
     }
   ],
   "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Cadastra um treinador com senha criptografada",
+        "description": "A senha é guardada apenas como hash (bcrypt) e nunca aparece na resposta. Todo cadastro recebe o papel TRAINER.",
+        "responses": {
+          "201": {
+            "description": "Treinador cadastrado com sucesso (sem a senha na resposta)."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "409": {
+            "description": "E-mail já cadastrado."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "city",
+                  "password"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Ash Ketchum"
+                  },
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  },
+                  "city": {
+                    "type": "string",
+                    "example": "Pallet"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pokemons": {
       "get": {
         "tags": [
@@ -308,7 +366,8 @@
                 "required": [
                   "name",
                   "email",
-                  "city"
+                  "city",
+                  "password"
                 ],
                 "properties": {
                   "name": {
@@ -322,6 +381,10 @@
                   "city": {
                     "type": "string",
                     "example": "Pallet"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
                   }
                 }
               }

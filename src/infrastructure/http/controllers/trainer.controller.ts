@@ -3,6 +3,7 @@ import { CreateTrainerUseCase } from '@application/useCases/createTrainer';
 import { CapturePokemonUseCase } from '@application/useCases/capturePokemon';
 import { GetTrainerTeamUseCase } from '@application/useCases/getTrainerTeam';
 import { Capture } from '@domain/entities/capture';
+import { toTrainerResponse } from '@infrastructure/http/dtos/trainer.dto';
 
 export class TrainerController {
   constructor(
@@ -12,22 +13,19 @@ export class TrainerController {
   ) {}
 
   async create(req: Request, res: Response): Promise<Response> {
-    const { name, email, city } = req.body;
+    const { name, email, city, password } = req.body;
 
+    // Mesmo caso de uso do POST /auth/register
     const trainer = await this.createTrainerUseCase.execute({
       name,
       email,
       city,
+      password,
     });
 
     return res.status(201).json({
       message: 'Treinador cadastrado com sucesso!',
-      data: {
-        id: trainer.id,
-        name: trainer.name,
-        email: trainer.email,
-        city: trainer.city,
-      },
+      data: toTrainerResponse(trainer),
     });
   }
 

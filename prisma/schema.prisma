@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Papéis de acesso (RBAC)
+enum Role {
+  TRAINER
+  GYM_LEADER
+}
+
 model Pokemon {
   id        String   @id
   name      String
@@ -20,12 +26,15 @@ model Pokemon {
 }
 
 model Trainer {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  city      String
-  createdAt DateTime @default(now()) @map("created_at")
-  captures  Capture[]
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  city          String
+  passwordHash  String         @map("password_hash")
+  role          Role           @default(TRAINER)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  captures      Capture[]
+  refreshTokens RefreshToken[]
 
   @@map("trainers")
 }
@@ -49,4 +58,18 @@ model Capture {
 
   @@index([trainerId])
   @@map("captures")
+}
+
+// Refresh tokens emitidos no login 
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  trainerId String   @map("trainer_id")
+  expiresIn DateTime @map("expires_in")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  trainer Trainer @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+
+  @@index([trainerId])
+  @@map("refresh_tokens")
 }

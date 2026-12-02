@@ -11,6 +11,8 @@ export class PrismaTrainerRepository implements ITrainerRepository {
         name: trainer.name,
         email: trainer.email,
         city: trainer.city,
+        passwordHash: trainer.passwordHash,
+        role: trainer.role,
       },
     });
   }
@@ -38,6 +40,8 @@ export class PrismaTrainerRepository implements ITrainerRepository {
       name: trainerRaw.name,
       email: trainerRaw.email,
       city: trainerRaw.city,
+      passwordHash: trainerRaw.passwordHash,
+      role: trainerRaw.role,
     });
   }
 }

@@ -23,11 +23,12 @@ trainerRoutes.post(
           'application/json': {
             schema: {
               type: 'object',
-              required: ['name', 'email', 'city'],
+              required: ['name', 'email', 'city', 'password'],
               properties: {
                 name: { type: 'string', example: 'Ash Ketchum' },
                 email: { type: 'string', example: 'ash@pallet.com' },
-                city: { type: 'string', example: 'Pallet' }
+                city: { type: 'string', example: 'Pallet' },
+                password: { type: 'string', example: 'Pikachu@123' }
               }
             }
           }
