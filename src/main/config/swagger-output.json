@@ -83,6 +83,50 @@
         }
       }
     },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Autentica um treinador e emite os tokens",
+        "description": "Retorna o access token JWT (Bearer, válido por 15 minutos) e o refresh token (válido por 7 dias). Envie o token no cabeçalho Authorization: Bearer <token>.",
+        "responses": {
+          "200": {
+            "description": "Login realizado: token JWT e refresh token."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "401": {
+            "description": "Credenciais inválidas."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pokemons": {
       "get": {
         "tags": [

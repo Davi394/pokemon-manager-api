@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { makeAuthController } from '@main/factories/makeAuthController.factory';
 import { validateRequest } from '@infrastructure/http/middlewares/validateRequest';
-import { registerBodySchema } from '@infrastructure/http/schemas/auth.schema';
+import {
+  loginBodySchema,
+  registerBodySchema,
+} from '@infrastructure/http/schemas/auth.schema';
 
 const authRoutes = Router();
 const authController = makeAuthController();
@@ -36,6 +39,37 @@ authRoutes.post(
       #swagger.responses[409] = { description: 'E-mail já cadastrado.' }
     */
     return authController.register(req, res);
+  },
+);
+
+authRoutes.post(
+  '/auth/login',
+  validateRequest({ body: loginBodySchema }),
+  (req, res) => {
+    /*
+      #swagger.tags = ['Auth']
+      #swagger.summary = 'Autentica um treinador e emite os tokens'
+      #swagger.description = 'Retorna o access token JWT (Bearer, válido por 15 minutos) e o refresh token (válido por 7 dias). Envie o token no cabeçalho Authorization: Bearer <token>.'
+      #swagger.requestBody = {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['email', 'password'],
+              properties: {
+                email: { type: 'string', example: 'ash@pallet.com' },
+                password: { type: 'string', example: 'Pikachu@123' }
+              }
+            }
+          }
+        }
+      }
+      #swagger.responses[200] = { description: 'Login realizado: token JWT e refresh token.' }
+      #swagger.responses[400] = { description: 'Dados de entrada inválidos.' }
+      #swagger.responses[401] = { description: 'Credenciais inválidas.' }
+    */
+    return authController.login(req, res);
   },
 );
 
