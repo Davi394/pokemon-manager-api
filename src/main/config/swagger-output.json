@@ -633,6 +633,71 @@
           }
         }
       }
+    },
+    "/trainers/{id}/role": {
+      "patch": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Altera o papel de acesso de um treinador (RBAC)",
+        "description": "Apenas treinadores com papel GYM_LEADER. O novo papel vale a partir do próximo login do treinador alterado.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID (UUID) do treinador."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel atualizado (sem a senha na resposta)."
+          },
+          "400": {
+            "description": "ID ou papel inválido."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "Apenas GYM_LEADER pode alterar papéis."
+          },
+          "404": {
+            "description": "Treinador não encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINER",
+                      "GYM_LEADER"
+                    ],
+                    "example": "GYM_LEADER"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

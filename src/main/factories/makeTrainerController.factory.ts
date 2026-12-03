@@ -1,6 +1,7 @@
 import { CreateTrainerUseCase } from '@application/useCases/createTrainer';
 import { CapturePokemonUseCase } from '@application/useCases/capturePokemon';
 import { GetTrainerTeamUseCase } from '@application/useCases/getTrainerTeam';
+import { UpdateTrainerRoleUseCase } from '@application/useCases/updateTrainerRole';
 import { PrismaTrainerRepository } from '@infrastructure/database/prisma/prismaTrainer.repository';
 import { PrismaCaptureRepository } from '@infrastructure/database/prisma/prismaCapture.repository';
 import { TrainerController } from '@infrastructure/http/controllers/trainer.controller';
@@ -29,11 +30,15 @@ export function makeTrainerController(): TrainerController {
   );
 
   const releasePokemonUseCase = new ReleasePokemonUseCase(captureRepository);
+  const updateTrainerRoleUseCase = new UpdateTrainerRoleUseCase(
+    trainerRepository,
+  );
 
   return new TrainerController(
     createTrainerUseCase,
     capturePokemonUseCase,
     getTrainerTeamUseCase,
     releasePokemonUseCase,
+    updateTrainerRoleUseCase,
   );
 }

@@ -66,3 +66,17 @@ export const captureIdParamsSchema = z.object({
 });
 
 export type CaptureIdParams = z.infer<typeof captureIdParamsSchema>;
+
+// PATCH /trainers/:id/role (RBAC). O parâmetro se chama "id"
+export const trainerRoleParamsSchema = z.object({
+  id: z.string().uuid('O ID do treinador deve ser um UUID válido'),
+});
+
+export const updateTrainerRoleBodySchema = z.object({
+  role: z.enum(['TRAINER', 'GYM_LEADER'], {
+    errorMap: () => ({ message: 'O papel deve ser TRAINER ou GYM_LEADER' }),
+  }),
+});
+
+export type TrainerRoleParams = z.infer<typeof trainerRoleParamsSchema>;
+export type UpdateTrainerRoleBody = z.infer<typeof updateTrainerRoleBodySchema>;

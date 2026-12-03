@@ -1,4 +1,4 @@
-import { Trainer } from '@domain/entities/trainer';
+import { Trainer, TrainerRole } from '@domain/entities/trainer';
 import { ITrainerRepository } from '@domain/repositories/trainer.repository';
 import { Trainer as PrismaTrainer } from '@prisma/client';
 import { prisma } from './client';
@@ -29,6 +29,15 @@ export class PrismaTrainerRepository implements ITrainerRepository {
     const trainerRaw = await prisma.trainer.findUnique({ where: { email } });
 
     if (!trainerRaw) return null;
+
+    return this.toDomain(trainerRaw);
+  }
+
+  async updateRole(id: string, role: TrainerRole): Promise<Trainer> {
+    const trainerRaw = await prisma.trainer.update({
+      where: { id },
+      data: { role },
+    });
 
     return this.toDomain(trainerRaw);
   }

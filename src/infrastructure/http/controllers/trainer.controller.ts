@@ -3,6 +3,7 @@ import { CreateTrainerUseCase } from '@application/useCases/createTrainer';
 import { CapturePokemonUseCase } from '@application/useCases/capturePokemon';
 import { GetTrainerTeamUseCase } from '@application/useCases/getTrainerTeam';
 import { ReleasePokemonUseCase } from '@application/useCases/releasePokemon';
+import { UpdateTrainerRoleUseCase } from '@application/useCases/updateTrainerRole';
 import { Capture } from '@domain/entities/capture';
 import { ForbiddenError } from '@domain/errors/forbidden.error';
 import { UnauthorizedError } from '@domain/errors/unauthorized.error';
@@ -14,6 +15,7 @@ export class TrainerController {
     private capturePokemonUseCase: CapturePokemonUseCase,
     private getTrainerTeamUseCase: GetTrainerTeamUseCase,
     private releasePokemonUseCase: ReleasePokemonUseCase,
+    private updateTrainerRoleUseCase: UpdateTrainerRoleUseCase,
   ) {}
 
   async create(req: Request, res: Response): Promise<Response> {
@@ -80,6 +82,22 @@ export class TrainerController {
     await this.releasePokemonUseCase.execute({ trainerId, captureId });
 
     return res.status(204).send();
+  }
+
+  // PATCH /trainers/:id/role: o RBAC (só GYM_LEADER) é feito pelo ensureRole na rota
+  async updateRole(req: Request, res: Response): Promise<Response> {
+    const trainerId = req.params.id as string;
+    const { role } = req.body;
+
+    const trainer = await this.updateTrainerRoleUseCase.execute({
+      trainerId,
+      role,
+    });
+
+    return res.status(200).json({
+      message: 'Papel do treinador atualizado com sucesso!',
+      data: toTrainerResponse(trainer),
+    });
   }
 
   async team(req: Request, res: Response): Promise<Response> {

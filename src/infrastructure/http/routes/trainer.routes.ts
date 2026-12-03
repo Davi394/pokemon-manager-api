@@ -5,8 +5,11 @@ import {
   capturePokemonBodySchema,
   createTrainerBodySchema,
   trainerIdParamsSchema,
+  trainerRoleParamsSchema,
+  updateTrainerRoleBodySchema,
 } from '@infrastructure/http/schemas/trainer.schema';
 import { ensureAuthenticated } from '@infrastructure/http/middlewares/ensureAuthenticated';
+import { ensureRole } from '@infrastructure/http/middlewares/ensureRole';
 
 const trainerRoutes = Router();
 const trainerController = makeTrainerController();
@@ -106,6 +109,50 @@ trainerRoutes.get(
       #swagger.responses[404] = { description: 'Treinador não encontrado.' }
     */
     return trainerController.team(req, res);
+  },
+);
+
+trainerRoutes.patch(
+  '/trainers/:id/role',
+  ensureAuthenticated,
+  ensureRole(['GYM_LEADER']),
+  validateRequest({
+    params: trainerRoleParamsSchema,
+    body: updateTrainerRoleBodySchema,
+  }),
+  (req, res) => {
+    /*
+      #swagger.tags = ['Trainers']
+      #swagger.summary = 'Altera o papel de acesso de um treinador (RBAC)'
+      #swagger.description = 'Apenas treinadores com papel GYM_LEADER. O novo papel vale a partir do próximo login do treinador alterado.'
+      #swagger.security = [{ "bearerAuth": [] }]
+      #swagger.parameters['id'] = {
+        in: 'path',
+        required: true,
+        type: 'string',
+        description: 'ID (UUID) do treinador.'
+      }
+      #swagger.requestBody = {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['role'],
+              properties: {
+                role: { type: 'string', enum: ['TRAINER', 'GYM_LEADER'], example: 'GYM_LEADER' }
+              }
+            }
+          }
+        }
+      }
+      #swagger.responses[200] = { description: 'Papel atualizado (sem a senha na resposta).' }
+      #swagger.responses[400] = { description: 'ID ou papel inválido.' }
+      #swagger.responses[401] = { description: 'Token ausente, inválido ou expirado.' }
+      #swagger.responses[403] = { description: 'Apenas GYM_LEADER pode alterar papéis.' }
+      #swagger.responses[404] = { description: 'Treinador não encontrado.' }
+    */
+    return trainerController.updateRole(req, res);
   },
 );
 
