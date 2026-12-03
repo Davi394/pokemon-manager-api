@@ -5,7 +5,10 @@
   "scripts": {
     "swagger": "tsx src/main/config/swagger-generator.ts",
     "dev": "npm run swagger && tsx watch src/main/server.ts",
-    "build": "npm run swagger && tsc",
+    "build": "npm run swagger && tsc && tsc-alias && npm run copy:swagger",
+    "copy:swagger": "node -e \"require('fs').copyFileSync('src/main/config/swagger-output.json', 'dist/src/main/config/swagger-output.json')\"",
+    "start": "node dist/src/main/server.js",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
     "format": "prettier --write src"
@@ -26,8 +29,8 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.6",
     "prettier": "^3.9.6",
-    "prisma": "^6.19.3",
     "swagger-autogen": "^2.23.7",
+    "tsc-alias": "^1.9.12",
     "tsx": "^4.23.13",
     "typescript": "^5.9.3"
   },
@@ -40,6 +43,7 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "prisma": "^6.19.3",
     "swagger-ui-express": "^5.0.1",
     "zod": "^3.25.76"
   }

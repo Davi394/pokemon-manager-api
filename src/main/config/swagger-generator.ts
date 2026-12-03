@@ -8,9 +8,9 @@ const doc = {
     description:
       'API para gerenciamento de Pokémons desenvolvida na disciplina Tópicos Especiais em Engenharia de Software (UFF)',
   },
-  host: 'localhost:3333',
-  basePath: '/api/v1',
-  schemes: ['http'],
+  // Servidor relativo: o Swagger chama a API no mesmo endereço em que foi aberto
+  // (localhost, contêiner ou Render), sem endereço fixo
+  servers: [{ url: '/api/v1', description: 'Servidor atual' }],
   consumes: ['application/json'],
   produces: ['application/json'],
   components: {
@@ -71,7 +71,7 @@ const doc = {
 
 const outputFile = path.resolve(__dirname, 'swagger-output.json');
 
-// Lemos os arquivos de rotas diretamente (o prefixo /api/v1 vem do basePath)
+// Lemos os arquivos de rotas diretamente (o prefixo /api/v1 vem de servers)
 const endpointsFiles = [
   path.resolve(__dirname, '../../infrastructure/http/routes/auth.routes.ts'),
   path.resolve(__dirname, '../../infrastructure/http/routes/me.routes.ts'),

@@ -1,0 +1,70 @@
+name: CI
+
+# Roda a cada push (em qualquer branch) e a cada Pull Request
+on: [push, pull_request]
+
+jobs:
+  quality:
+    name: Lint e Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v4
+
+      - name: Instala o Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instala as dependências (exatamente as do package-lock)
+        run: npm ci
+
+      - name: Gera o Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+  docker:
+    name: Docker (build + compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v4
+
+      - name: Sobe API + PostgreSQL com docker compose
+        run: docker compose up -d --build
+
+      - name: Aguarda a API responder
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3333/api/docs/ > /dev/null; then
+              echo "API no ar"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "A API não respondeu a tempo"
+          exit 1
+
+      - name: Testa uma rota pública
+        run: curl -fsS http://localhost:3333/api/v1/pokemons
+
+      - name: Testa o cadastro (grava no PostgreSQL do compose)
+        run: |
+          curl -fsS -X POST http://localhost:3333/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"Ash Ketchum","email":"ash@pallet.com","city":"Pallet","password":"Pikachu@123"}'
+
+      - name: Mostra os logs da API
+        if: always()
+        run: docker compose logs api
+
+      - name: Derruba os contêineres
+        if: always()
+        run: docker compose down -v
