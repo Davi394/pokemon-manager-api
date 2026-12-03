@@ -20,6 +20,10 @@ const envSchema = z.object({
       'JWT_EXPIRES_IN deve ser um número seguido de s, m, h ou d (ex.: 15m)',
     )
     .default('15m'),
+  FRONTEND_URL: z
+    .string()
+    .url('FRONTEND_URL deve ser uma URL válida')
+    .default('http://localhost:3000'),
 });
 
 // Lê o process.env (já preenchido pelo dotenv) e valida contra o contrato
