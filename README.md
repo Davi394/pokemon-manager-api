@@ -1,4 +1,4 @@
-# 🎮 PokéManager API — Entrega 2
+# 🎮 PokéManager API — Entrega 3
 
 ![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green?logo=nodedotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-v5-blue?logo=typescript)
@@ -6,18 +6,22 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql)
 ![Prisma](https://img.shields.io/badge/Prisma-v6-2D3748?logo=prisma)
 ![Zod](https://img.shields.io/badge/Zod-v3-3E67B1)
+![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens)
 ![Clean Architecture](https://img.shields.io/badge/Architecture-Clean--Architecture-orange)
 ![Swagger](https://img.shields.io/badge/Documentation-Swagger-brightgreen?logo=swagger)
 
 API RESTful para gerenciamento de Treinadores e Pokémons desenvolvida na disciplina de **Tópicos Especiais em Engenharia de Software** (UFF).
 
-Esta é a **Entrega 2 (Persistência Relacional, Validação Zod e Integração PokéAPI)**, uma continuação da Entrega 1. Nesta etapa a aplicação passou a:
+Esta é a **Entrega 3 (Autenticação JWT, Autorização RBAC e Hardening OWASP)**, uma continuação das Entregas 1 e 2. Nesta etapa a aplicação passou a:
 
-- persistir os dados em um banco **PostgreSQL** real, utilizando o **Prisma ORM**;
-- consultar a **PokéAPI** oficial para buscar dados de Pokémons;
-- permitir o **cadastro de treinadores** e a **captura de Pokémons**, com o limite de **6 Pokémons no time ativo**;
-- validar **todas as requisições** (body, params e query) com **Zod**;
-- tratar erros com uma **hierarquia de exceções de domínio** e um **middleware global**.
+- cadastrar treinadores com **senha criptografada** (bcrypt) e autenticá-los com **JWT** (access token de 15 minutos) e **refresh token** (7 dias);
+- proteger rotas com o middleware **`ensureAuthenticated`** (`Authorization: Bearer <token>`), usando o **ID do treinador extraído do token**;
+- controlar o acesso por **papéis (RBAC)**: `TRAINER` e `GYM_LEADER`;
+- aplicar **Helmet**, **CORS restrito** e **Rate Limiting** (contra força bruta);
+- garantir, com **DTOs**, que o hash da senha **nunca** apareça nas respostas;
+- validar as **variáveis de ambiente com Zod** na inicialização (*fail-fast*).
+
+Tudo o que foi construído nas entregas anteriores (catálogo, PostgreSQL/Prisma, PokéAPI, validação Zod e tratamento global de erros) continua funcionando.
 
 ---
 
@@ -77,13 +81,17 @@ Por isso, a troca do `InMemoryPokemonRepository` pelo `PrismaPokemonRepository` 
 ```text
 Request
    ↓
+Helmet → CORS → Rate Limit          (borda: cabeçalhos, origem e frequência)
+   ↓
 Route
+   ↓
+ensureAuthenticated → ensureRole    (só nas rotas protegidas: 401 / 403)
    ↓
 validateRequest (Zod)  ── dados inválidos → 400
    ↓
-Controller
+Controller  ── resposta montada pelo DTO (sem dados sensíveis)
    ↓
-Use Case  ── regra de negócio violada → AppError (404 / 409)
+Use Case  ── regra de negócio violada → AppError (403 / 404 / 409)
    ↓
 Repositório (Prisma) / Gateway (PokéAPI)
    ↓
@@ -106,6 +114,10 @@ Qualquer erro lançado em qualquer camada chega ao **`errorHandler`**, que monta
 - **tsx**
 - **ESLint** e **Prettier**
 - **Swagger UI Express** + **swagger-autogen** (OpenAPI 3.0)
+- **bcryptjs** (hash de senhas)
+- **jsonwebtoken** (JWT)
+- **Helmet**, **cors** e **express-rate-limit** (segurança HTTP)
+- **dotenv** + **Zod** (validação das variáveis de ambiente)
 - **Git e GitHub**
 
 ---
@@ -164,7 +176,16 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-Depois, abra o `.env` e substitua `SUA_SENHA_AQUI` pela senha do usuário `postgres`.
+Depois, abra o `.env` e:
+
+1. substitua `SUA_SENHA_AQUI` pela senha do usuário `postgres`;
+2. troque o valor de `JWT_SECRET` por um texto aleatório de pelo menos 32 caracteres. Para gerar um:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> Se alguma variável estiver ausente ou inválida, o servidor **não inicia** e mostra no terminal qual variável precisa ser corrigida (validação com Zod em `src/infrastructure/config/env.ts`).
 
 > ⚠️ O arquivo `.env` contém credenciais e **não é versionado** (está no `.gitignore`). Apenas o `.env.example`, sem segredos, vai para o GitHub.
 
@@ -175,7 +196,7 @@ npx prisma migrate deploy
 npx prisma generate
 ```
 
-- `migrate deploy` cria as tabelas `pokemons`, `trainers` e `captures` a partir das migrations versionadas em `prisma/migrations/`.
+- `migrate deploy` cria as tabelas `pokemons`, `trainers`, `captures` e `refresh_tokens` a partir das migrations versionadas em `prisma/migrations/`.
 - `generate` gera o Prisma Client com os tipos de cada tabela.
 
 ### 7. Executar em modo de desenvolvimento
@@ -198,8 +219,13 @@ O comando gera a documentação Swagger e inicia o servidor.
 | Variável | Descrição | Exemplo (fictício) |
 |---|---|---|
 | `PORT` | Porta do servidor HTTP | `3333` |
-| `NODE_ENV` | Ambiente de execução. Em `development`, o Prisma exibe as queries SQL no terminal | `development` |
+| `NODE_ENV` | Ambiente de execução (`development`, `test` ou `production`). Em `development`, o Prisma exibe as queries SQL no terminal | `development` |
 | `DATABASE_URL` | String de conexão com o PostgreSQL usada pelo Prisma | `postgresql://postgres:SUA_SENHA_AQUI@localhost:5432/pokemanager_db?schema=public` |
+| `JWT_SECRET` | Segredo usado para assinar os tokens JWT (mínimo de 32 caracteres) | `troque_por_um_valor_aleatorio_com_no_minimo_32_caracteres` |
+| `JWT_EXPIRES_IN` | Validade do access token (número seguido de `s`, `m`, `h` ou `d`) | `15m` |
+| `FRONTEND_URL` | Origem do frontend autorizada pelo CORS | `http://localhost:3000` |
+
+Todas as variáveis são validadas com **Zod** na inicialização. `PORT`, `NODE_ENV`, `JWT_EXPIRES_IN` e `FRONTEND_URL` têm valores padrão; `DATABASE_URL` e `JWT_SECRET` são obrigatórias.
 
 ---
 
@@ -244,9 +270,21 @@ Todas as rotas têm o prefixo `/api/v1`.
 | Método | Endpoint | Descrição | Sucesso |
 |---|---|---|---|
 | GET | `/api/v1/pokedex/search?name=pikachu` | Consulta um Pokémon direto na PokéAPI oficial | `200 OK` |
-| POST | `/api/v1/trainers` | Cadastra um treinador | `201 Created` |
-| POST | `/api/v1/trainers/:trainerId/captures` | Captura um Pokémon para o time do treinador | `201 Created` |
-| GET | `/api/v1/trainers/:trainerId/team` | Lista o time atual do treinador | `200 OK` |
+| POST | `/api/v1/trainers` | Cadastra um treinador (desde a Entrega 3, exige `password`, como o register) | `201 Created` |
+| POST | `/api/v1/trainers/:trainerId/captures` 🔒 | Captura um Pokémon para o time do treinador (o `trainerId` deve ser o do token) | `201 Created` |
+| GET | `/api/v1/trainers/:trainerId/team` | Lista o time atual do treinador (público) | `200 OK` |
+
+### Autenticação, time do treinador e papéis (Entrega 3)
+
+| Método | Endpoint | Descrição | Sucesso |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Cadastra um treinador com senha criptografada | `201 Created` |
+| POST | `/api/v1/auth/login` | Autentica e emite o JWT (Bearer) e o refresh token | `200 OK` |
+| POST | `/api/v1/me/team/catch` 🔒 | Captura um Pokémon para o time do treinador autenticado | `201 Created` |
+| DELETE | `/api/v1/me/team/:captureId` 🔒 | Solta um Pokémon (apenas o dono da captura) | `204 No Content` |
+| PATCH | `/api/v1/trainers/:id/role` 🔒👑 | Altera o papel de um treinador (apenas `GYM_LEADER`) | `200 OK` |
+
+🔒 exige `Authorization: Bearer <token>` · 👑 exige o papel `GYM_LEADER`
 
 Todos os endpoints podem ser executados pela interface do Swagger em `http://localhost:3333/api/docs`.
 
@@ -288,14 +326,18 @@ Consulta a PokéAPI oficial e retorna um **DTO formatado**, apenas com os dados 
 # 🧑 Cadastro de Treinador
 
 ```http
+POST /api/v1/auth/register
 POST /api/v1/trainers
 ```
+
+As duas rotas usam o mesmo caso de uso (`CreateTrainerUseCase`) e recebem os mesmos campos:
 
 ```json
 {
   "name": "Ash Ketchum",
   "email": "ash@pallet.com",
-  "city": "Pallet"
+  "city": "Pallet",
+  "password": "Pikachu@123"
 }
 ```
 
@@ -308,12 +350,16 @@ Resposta (`201 Created`):
     "id": "56a26ba7-4b1d-4cc8-acfe-1aad4cbccb57",
     "name": "Ash Ketchum",
     "email": "ash@pallet.com",
-    "city": "Pallet"
+    "city": "Pallet",
+    "role": "TRAINER"
   }
 }
 ```
 
-- O `id` é um **UUID** gerado pela própria entidade `Trainer` no momento da criação.
+- A senha é guardada apenas como **hash bcrypt** (coluna `password_hash`) e **nunca** aparece nas respostas.
+- Regra da senha: de 8 a 72 caracteres, com pelo menos 1 número e 1 caractere especial.
+- Todo cadastro recebe o papel **`TRAINER`**; um campo `role` enviado pelo cliente é ignorado.
+- O `id` é um **UUID** gerado pela própria entidade `Trainer`.
 - O e-mail é convertido para minúsculas. Um e-mail já cadastrado (mesmo com letras maiúsculas) retorna `409 Conflict`.
 
 ---
@@ -323,6 +369,7 @@ Resposta (`201 Created`):
 ```http
 POST /api/v1/trainers/:trainerId/captures
 ```
+> 🔒 **Desde a Entrega 3**, esta rota exige token, e o `trainerId` da URL precisa ser o do treinador autenticado (caso contrário, `403 Forbidden`). A forma recomendada é `POST /api/v1/me/team/catch`, que usa o ID do próprio token.
 
 ```json
 {
@@ -471,6 +518,89 @@ Todas as respostas de erro seguem o mesmo formato:
 
 ---
 
+# 🔐 Autenticação, Autorização e Segurança (Entrega 3)
+
+## Fluxo de autenticação
+
+```text
+1. POST /auth/register  → cria o treinador (senha guardada como hash bcrypt)
+2. POST /auth/login     → devolve o token JWT (15 min) e o refresh token (7 dias)
+3. Rotas protegidas     → enviam o cabeçalho  Authorization: Bearer <token>
+```
+
+Exemplo de resposta do login (`200 OK`, valores fictícios):
+
+```json
+{
+  "message": "Login realizado com sucesso!",
+  "data": {
+    "trainer": {
+      "id": "56a26ba7-4b1d-4cc8-acfe-1aad4cbccb57",
+      "name": "Ash Ketchum",
+      "email": "ash@pallet.com",
+      "city": "Pallet",
+      "role": "TRAINER"
+    },
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "refreshToken": "c0ffee00-0000-4000-8000-000000000000"
+  }
+}
+```
+
+- E-mail inexistente e senha errada recebem a **mesma** resposta (`401 Credenciais inválidas.`), para não revelar quais e-mails estão cadastrados.
+- O JWT carrega o ID do treinador (`sub`) e o papel (`role`). A assinatura usa o `JWT_SECRET` e impede alterações, mas o conteúdo pode ser lido por qualquer pessoa; por isso ele não leva dados sensíveis.
+- O refresh token é um UUID aleatório guardado na tabela `refresh_tokens`. Cada login substitui o anterior (uma sessão por treinador).
+
+## Rotas do treinador autenticado (`/me`)
+
+| Situação | Resposta |
+|---|---|
+| Sem token, formato diferente de `Bearer <token>` ou token inválido/expirado | `401 Unauthorized` |
+| Captura com o time cheio (6 Pokémons) | `409 Conflict` |
+| Soltar Pokémon de outro treinador | `403 Forbidden` (só o dono solta, inclusive para `GYM_LEADER`) |
+| Captura inexistente | `404 Not Found` |
+| `captureId` que não é UUID | `400 Bad Request` |
+
+## Papéis (RBAC)
+
+| Papel | Permissões |
+|---|---|
+| `TRAINER` (padrão) | Gerenciar o próprio time |
+| `GYM_LEADER` | Tudo do `TRAINER` e alterar o papel de qualquer treinador (`PATCH /trainers/:id/role`) |
+
+O middleware `ensureRole(['GYM_LEADER'])` roda depois do `ensureAuthenticated`: sem token, `401`; papel insuficiente, `403`.
+
+### Como criar o primeiro `GYM_LEADER`
+
+Todo cadastro nasce `TRAINER`. O primeiro líder é promovido direto no banco, pelo pgAdmin ou pelo terminal:
+
+```bash
+psql -U postgres -d pokemanager_db -c "UPDATE trainers SET role = 'GYM_LEADER' WHERE email = 'brock@pewter.com';"
+```
+
+Depois disso, ele faz login e pode promover outros treinadores pela API. **O novo papel só vale a partir do próximo login** do treinador alterado, porque o papel viaja dentro do token.
+
+## Proteções aplicadas
+
+| Proteção | Como |
+|---|---|
+| Senhas | `bcryptjs` com custo 8, atrás da interface `HashProvider` (camada de Domínio) |
+| Token | JWT HS256 com validade de 15 minutos (`JWT_EXPIRES_IN`) |
+| DTOs | `toTrainerResponse` lista só `id`, `name`, `email`, `city` e `role`: o hash nunca entra no JSON |
+| Helmet | Remove `X-Powered-By` e adiciona HSTS, `X-Frame-Options: DENY`, `nosniff` e Content-Security-Policy (liberando só o necessário para o Swagger) |
+| CORS | Aceita a origem de `FRONTEND_URL` e a da própria API (Swagger); outras origens recebem `403` |
+| Rate limit | 100 requisições a cada 15 min por IP em `/api` e **5 tentativas a cada 5 min** em `/auth/login` e `/auth/register` (`429 Too Many Requests`) |
+| Corpo das requisições | Limite de 10 kb |
+| Variáveis de ambiente | Validadas com Zod na inicialização (*fail-fast*) |
+
+## Testando pelo Swagger
+
+1. Faça `POST /auth/login` e copie o valor de `token`.
+2. Clique em **Authorize** (cadeado), cole **apenas o token** e confirme. O Swagger acrescenta o `Bearer` automaticamente.
+3. As rotas com cadeado passam a enviar o token. Se aparecer "Token JWT inválido ou expirado", faça login de novo (o token vale 15 minutos).
+
+---
+
 # 🌐 Integração com a PokéAPI
 
 - O contrato **`IPokeApiGateway`** fica na camada de Domínio (`src/domain/gateways`).
@@ -492,8 +622,9 @@ Os dados são armazenados no PostgreSQL. A estrutura do banco é definida em `pr
 | Tabela | Conteúdo |
 |---|---|
 | `pokemons` | Catálogo local de Pokémons (Entrega 1) |
-| `trainers` | Treinadores (`email` com restrição `UNIQUE`) |
+| `trainers` | Treinadores (`email` com restrição `UNIQUE`; desde a Entrega 3, também `password_hash` e `role`) |
 | `captures` | Capturas, ligadas ao treinador por **chave estrangeira** (`trainer_id`) |
+| `refresh_tokens` | Refresh tokens emitidos no login (Entrega 3), apagados em cascata se o treinador for removido |
 
 Diferente da Entrega 1, os dados **permanecem salvos** após reiniciar o servidor.
 
@@ -508,7 +639,13 @@ O `InMemoryPokemonRepository` continua no projeto, mas não é mais utilizado pe
 - **"Sem alterar o Domínio":** a entidade `Pokemon` e o `IPokemonRepository` não foram modificados. Foram **acrescentados** novos arquivos de domínio (`Trainer`, `Capture`, repositórios, `IPokeApiGateway` e erros) e o campo opcional `details` no `AppError`.
 - **E-mail duplicado verificado no caso de uso:** o `CreateTrainerUseCase` consulta o e-mail antes de gravar. A restrição `UNIQUE` do banco e o `PrismaErrorMapper` funcionam como segunda linha de defesa.
 - **Express 5 e `req.query`:** no Express 5, `req.query` é somente leitura. O `validateRequest` redefine a propriedade com `Object.defineProperty` para entregar ao controller a query já validada pelo Zod.
-- **Swagger:** cada arquivo de rotas declara o caminho completo do seu recurso (`/pokemons`, `/pokedex/search`, `/trainers`), e todas as rotas são montadas sob o prefixo `/api/v1` no `server.ts`. O gerador lê os arquivos de rotas diretamente, com `basePath: '/api/v1'`.
+- **Swagger:** cada arquivo de rotas declara o caminho completo do seu recurso (`/pokemons`, `/pokedex/search`, `/trainers`, `/auth`, `/me`), e todas as rotas são montadas sob o prefixo `/api/v1` no `app.ts`. O gerador lê os arquivos de rotas diretamente, com `basePath: '/api/v1'`. O botão **Authorize** usa o esquema `bearerAuth` (`type: http`, `scheme: bearer`).
+- **Entrega 3 — `Trainer` reaproveitado:** o treinador ganhou `passwordHash` e `role`, e o `POST /trainers` da Entrega 2 passou a exigir senha, usando o mesmo caso de uso do register.
+- **Entrega 3 — rotas antigas:** a captura por `POST /trainers/:trainerId/captures` passou a exigir token e dono; a listagem do time continua pública.
+- **Entrega 3 — soltar Pokémon:** apenas o dono da captura pode soltá-la, como pede a especificação (inclusive o `GYM_LEADER`).
+- **Entrega 3 — `app.ts` e `server.ts`:** a configuração da API fica no `app.ts` (middlewares na ordem da Aula 15) e o `server.ts` apenas inicia o servidor. Isso permite testar a API com Supertest sem abrir porta.
+- **Entrega 3 — `AppError` estende `Error`:** necessário para a integração com o `cors` e para ter *stack trace* nos logs; o formato das respostas de erro não mudou.
+- **Entrega 3 — sanitização:** não foi aplicado o `express-mongo-sanitize` da Aula 15, porque o banco é relacional (o Prisma usa consultas parametrizadas) e o Zod já rejeita entradas fora do formato.
 
 ---
 
@@ -517,6 +654,9 @@ O `InMemoryPokemonRepository` continua no projeto, mas não é mais utilizado pe
 - **Capturas simultâneas:** se duas capturas do mesmo treinador chegarem exatamente ao mesmo tempo quando ele tiver 5 Pokémons, ambas podem passar pela verificação do limite. A solução exigiria uma transação com bloqueio no banco de dados.
 - **Mapeamentos `P2002` e `P2003` do Prisma:** estão implementados, mas normalmente não são acionados, pois os casos de uso verificam e-mail duplicado e existência do treinador antes de gravar.
 - **Sem cache da PokéAPI:** cada busca e cada captura consultam a PokéAPI.
+- **Troca de papel só no próximo login:** o papel fica gravado no token; quem for promovido precisa fazer login de novo.
+- **Refresh token sem rota de renovação:** o refresh token é emitido e guardado no login, mas ainda não existe uma rota para trocá-lo por um novo access token (não exigida pela especificação).
+- **Rate limit em memória:** os contadores ficam na memória do processo; reiniciar o servidor zera as contagens.
 
 ---
 
@@ -528,7 +668,7 @@ A documentação é gerada automaticamente pelo `swagger-autogen` (OpenAPI 3.0) 
 http://localhost:3333/api/docs
 ```
 
-As rotas estão organizadas em três grupos: **Pokemons**, **Pokedex** e **Trainers**.
+As rotas estão organizadas em cinco grupos: **Auth**, **Me**, **Pokemons**, **Pokedex** e **Trainers**. As rotas protegidas aparecem com um cadeado e podem ser testadas pelo botão **Authorize** (veja *Testando pelo Swagger*).
 
 ---
 
@@ -558,6 +698,17 @@ Os cenários abaixo foram validados manualmente pelo Swagger, pelo navegador e p
 - 6 capturas com `201` e a 7ª recusada com `409`;
 - captura para treinador inexistente (`404`), com UUID inválido (`400`) e de Pokémon inexistente (`404`);
 - listagem do time com 6 Pokémons, time vazio, treinador inexistente (`404`) e UUID inválido (`400`).
+
+Na Entrega 3, foram validados também:
+
+- register com `201` (sem hash na resposta), `409` (e-mail repetido), `400` (senha fraca) e `role` enviado pelo cliente ignorado; hash `$2b$08$` no banco;
+- login com `200` (token e refresh token), `401` com a mesma mensagem para senha errada e e-mail inexistente, e `400` com e-mail inválido;
+- rotas protegidas com `401` sem token, com token inválido e com prefixo diferente de `Bearer`;
+- `POST /me/team/catch` usando o ID do token, com `409` na 7ª captura;
+- `DELETE /me/team/:captureId` com `204` pelo dono, `403` por outro treinador, `404` e `400`;
+- `PATCH /trainers/:id/role` com `200` (GYM_LEADER), `403` (TRAINER), `401`, `400` e `404`;
+- cabeçalhos do Helmet, CORS com `403` para origem desconhecida e `429` após 5 tentativas de login;
+- servidor recusando iniciar com `JWT_SECRET` curto.
 
 ---
 
