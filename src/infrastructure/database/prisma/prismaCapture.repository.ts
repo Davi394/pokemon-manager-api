@@ -37,6 +37,18 @@ export class PrismaCaptureRepository implements ICaptureRepository {
     return capturesRaw.map((captureRaw) => this.toDomain(captureRaw));
   }
 
+  async findById(id: string): Promise<Capture | null> {
+    const captureRaw = await prisma.capture.findUnique({ where: { id } });
+
+    if (!captureRaw) return null;
+
+    return this.toDomain(captureRaw);
+  }
+
+  async delete(id: string): Promise<void> {
+    await prisma.capture.delete({ where: { id } });
+  }
+
   // Converte a linha do banco (colunas soltas) na entidade (stats agrupados)
   private toDomain(captureRaw: PrismaCapture): Capture {
     return new Capture({

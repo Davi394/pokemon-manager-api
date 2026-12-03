@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "version": "2.0.0",
+    "version": "3.0.0",
     "title": "PokéManager API",
     "description": "API para gerenciamento de Pokémons desenvolvida na disciplina Tópicos Especiais em Engenharia de Software (UFF)"
   },
@@ -11,6 +11,14 @@
     }
   ],
   "tags": [
+    {
+      "name": "Auth",
+      "description": "Cadastro e autenticação de treinadores"
+    },
+    {
+      "name": "Me",
+      "description": "Time do treinador autenticado (requer token Bearer)"
+    },
     {
       "name": "Pokemons",
       "description": "Catálogo local de Pokémons"
@@ -25,6 +33,199 @@
     }
   ],
   "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Cadastra um treinador com senha criptografada",
+        "description": "A senha é guardada apenas como hash (bcrypt) e nunca aparece na resposta. Todo cadastro recebe o papel TRAINER.",
+        "responses": {
+          "201": {
+            "description": "Treinador cadastrado com sucesso (sem a senha na resposta)."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "409": {
+            "description": "E-mail já cadastrado."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "city",
+                  "password"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Ash Ketchum"
+                  },
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  },
+                  "city": {
+                    "type": "string",
+                    "example": "Pallet"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Autentica um treinador e emite os tokens",
+        "description": "Retorna o access token JWT (Bearer, válido por 15 minutos) e o refresh token (válido por 7 dias). Envie o token no cabeçalho Authorization: Bearer <token>.",
+        "responses": {
+          "200": {
+            "description": "Login realizado: token JWT e refresh token."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "401": {
+            "description": "Credenciais inválidas."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "ash@pallet.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/team/catch": {
+      "post": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Captura um Pokémon para o time do treinador autenticado",
+        "description": "O ID do treinador vem do token JWT, não da URL. Limite: 6 Pokémons no time ativo.",
+        "responses": {
+          "201": {
+            "description": "Pokémon capturado com sucesso."
+          },
+          "400": {
+            "description": "Dados de entrada inválidos."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "404": {
+            "description": "Treinador ou Pokémon não encontrado."
+          },
+          "409": {
+            "description": "Time já possui 6 Pokémons."
+          },
+          "502": {
+            "description": "PokéAPI indisponível."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "pokemonName"
+                ],
+                "properties": {
+                  "pokemonName": {
+                    "type": "string",
+                    "example": "pikachu"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/team/{captureId}": {
+      "delete": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Solta um Pokémon do time do treinador autenticado",
+        "description": "Apenas o dono da captura pode soltá-la.",
+        "parameters": [
+          {
+            "name": "captureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID (UUID) da captura."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Pokémon solto com sucesso (sem corpo)."
+          },
+          "400": {
+            "description": "ID da captura inválido."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "A captura pertence a outro treinador."
+          },
+          "404": {
+            "description": "Captura não encontrada."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/pokemons": {
       "get": {
         "tags": [
@@ -308,7 +509,8 @@
                 "required": [
                   "name",
                   "email",
-                  "city"
+                  "city",
+                  "password"
                 ],
                 "properties": {
                   "name": {
@@ -322,6 +524,10 @@
                   "city": {
                     "type": "string",
                     "example": "Pallet"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "Pikachu@123"
                   }
                 }
               }
@@ -336,7 +542,7 @@
           "Trainers"
         ],
         "summary": "Captura um Pokémon para o time do treinador",
-        "description": "Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.",
+        "description": "Exige token. O trainerId da URL precisa ser o do treinador autenticado. Busca o Pokémon na PokéAPI (imagem, atributos base e tipos) e salva a captura. Limite: 6 Pokémons no time ativo.",
         "parameters": [
           {
             "name": "trainerId",
@@ -355,6 +561,12 @@
           "400": {
             "description": "Dados de entrada inválidos."
           },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "O trainerId não é o do treinador autenticado."
+          },
           "404": {
             "description": "Treinador ou Pokémon não encontrado."
           },
@@ -365,6 +577,11 @@
             "description": "PokéAPI indisponível."
           }
         },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -416,9 +633,81 @@
           }
         }
       }
+    },
+    "/trainers/{id}/role": {
+      "patch": {
+        "tags": [
+          "Trainers"
+        ],
+        "summary": "Altera o papel de acesso de um treinador (RBAC)",
+        "description": "Apenas treinadores com papel GYM_LEADER. O novo papel vale a partir do próximo login do treinador alterado.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "ID (UUID) do treinador."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Papel atualizado (sem a senha na resposta)."
+          },
+          "400": {
+            "description": "ID ou papel inválido."
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado."
+          },
+          "403": {
+            "description": "Apenas GYM_LEADER pode alterar papéis."
+          },
+          "404": {
+            "description": "Treinador não encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "TRAINER",
+                      "GYM_LEADER"
+                    ],
+                    "example": "GYM_LEADER"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
       "Pokemon": {
         "type": "object",

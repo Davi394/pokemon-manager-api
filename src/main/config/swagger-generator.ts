@@ -3,7 +3,7 @@ import swaggerAutogen from 'swagger-autogen';
 
 const doc = {
   info: {
-    version: '2.0.0',
+    version: '3.0.0',
     title: 'PokéManager API',
     description:
       'API para gerenciamento de Pokémons desenvolvida na disciplina Tópicos Especiais em Engenharia de Software (UFF)',
@@ -13,7 +13,24 @@ const doc = {
   schemes: ['http'],
   consumes: ['application/json'],
   produces: ['application/json'],
+  components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+    },
+  },
   tags: [
+    {
+      name: 'Auth',
+      description: 'Cadastro e autenticação de treinadores',
+    },
+    {
+      name: 'Me',
+      description: 'Time do treinador autenticado (requer token Bearer)',
+    },
     {
       name: 'Pokemons',
       description: 'Catálogo local de Pokémons',
@@ -56,6 +73,8 @@ const outputFile = path.resolve(__dirname, 'swagger-output.json');
 
 // Lemos os arquivos de rotas diretamente (o prefixo /api/v1 vem do basePath)
 const endpointsFiles = [
+  path.resolve(__dirname, '../../infrastructure/http/routes/auth.routes.ts'),
+  path.resolve(__dirname, '../../infrastructure/http/routes/me.routes.ts'),
   path.resolve(__dirname, '../../infrastructure/http/routes/pokemon.routes.ts'),
   path.resolve(__dirname, '../../infrastructure/http/routes/pokedex.routes.ts'),
   path.resolve(__dirname, '../../infrastructure/http/routes/trainer.routes.ts'),
