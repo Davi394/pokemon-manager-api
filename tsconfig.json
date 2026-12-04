@@ -11,7 +11,7 @@
       "@infrastructure/*": ["./src/infrastructure/*"],
       "@main/*": ["./src/main/*"]
     },
-    "types": ["node"],
+    "types": ["node", "jest"],
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,

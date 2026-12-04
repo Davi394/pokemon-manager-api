@@ -40,6 +40,9 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 // 5. Documentação Swagger
 setupSwagger(app);
 
+// Quem abrir a URL principal da API cai direto na documentação
+app.get('/', (_req, res) => res.redirect('/api/docs'));
+
 // 6. Limite estrito nas rotas de autenticação (força bruta)
 app.use('/api/v1/auth/login', authRateLimiter);
 app.use('/api/v1/auth/register', authRateLimiter);

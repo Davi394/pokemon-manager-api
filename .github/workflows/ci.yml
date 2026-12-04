@@ -1,0 +1,116 @@
+name: CI
+
+# Roda a cada push (em qualquer branch) e a cada Pull Request
+on: [push, pull_request]
+
+jobs:
+  quality:
+    name: Lint e Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v5
+
+      - name: Instala o Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instala as dependências (exatamente as do package-lock)
+        run: npm ci
+
+      - name: Gera o Prisma Client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+  tests:
+    name: Testes (unitários + E2E)
+    runs-on: ubuntu-latest
+
+    # PostgreSQL temporário, só para os testes E2E deste job
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pokemanager_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Valores FICTÍCIOS: valem só dentro desta máquina temporária do CI
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pokemanager_test?schema=public
+      JWT_SECRET: segredo_ficticio_do_ci_com_mais_de_32_caracteres
+      JWT_EXPIRES_IN: 15m
+
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v5
+
+      - name: Instala o Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instala as dependências
+        run: npm ci
+
+      - name: Cria as tabelas no banco de testes
+        run: npx prisma migrate deploy
+
+      - name: Roda os testes (unitários + E2E) com cobertura
+        run: npm run test:ci
+
+  docker:
+    name: Docker (build + compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v5
+
+      - name: Sobe API + PostgreSQL com docker compose
+        run: docker compose up -d --build
+
+      - name: Aguarda a API responder
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3333/api/docs/ > /dev/null; then
+              echo "API no ar"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "A API não respondeu a tempo"
+          exit 1
+
+      - name: Testa uma rota pública
+        run: curl -fsS http://localhost:3333/api/v1/pokemons
+
+      - name: Testa o cadastro (grava no PostgreSQL do compose)
+        run: |
+          curl -fsS -X POST http://localhost:3333/api/v1/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"name":"Ash Ketchum","email":"ash@pallet.com","city":"Pallet","password":"Pikachu@123"}'
+
+      - name: Mostra os logs da API
+        if: always()
+        run: docker compose logs api
+
+      - name: Derruba os contêineres
+        if: always()
+        run: docker compose down -v
