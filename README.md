@@ -1,27 +1,30 @@
-# 🎮 PokéManager API — Entrega 3
+# 🎮 PokéManager API
 
-![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green?logo=nodedotjs)
-![TypeScript](https://img.shields.io/badge/TypeScript-v5-blue?logo=typescript)
-![Express](https://img.shields.io/badge/Express-v5-lightgrey?logo=express)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql)
-![Prisma](https://img.shields.io/badge/Prisma-v6-2D3748?logo=prisma)
-![Zod](https://img.shields.io/badge/Zod-v3-3E67B1)
+[![CI](https://github.com/Davi394/pokemon-manager-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Davi394/pokemon-manager-api/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express)
+![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql)
+![Docker](https://img.shields.io/badge/Docker-multi--stage-2496ED?logo=docker)
 ![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens)
-![Clean Architecture](https://img.shields.io/badge/Architecture-Clean--Architecture-orange)
-![Swagger](https://img.shields.io/badge/Documentation-Swagger-brightgreen?logo=swagger)
 
-API RESTful para gerenciamento de Treinadores e Pokémons desenvolvida na disciplina de **Tópicos Especiais em Engenharia de Software** (UFF).
+API RESTful para gerenciamento de Treinadores e Pokémons desenvolvida na disciplina **Tópicos Especiais em Engenharia de Software** (UFF).
 
-Esta é a **Entrega 3 (Autenticação JWT, Autorização RBAC e Hardening OWASP)**, uma continuação das Entregas 1 e 2. Nesta etapa a aplicação passou a:
+🔗 **URL de Produção:** [https://pokemanager-api-eowk.onrender.com](https://pokemanager-api-eowk.onrender.com)
 
-- cadastrar treinadores com **senha criptografada** (bcrypt) e autenticá-los com **JWT** (access token de 15 minutos) e **refresh token** (7 dias);
-- proteger rotas com o middleware **`ensureAuthenticated`** (`Authorization: Bearer <token>`), usando o **ID do treinador extraído do token**;
-- controlar o acesso por **papéis (RBAC)**: `TRAINER` e `GYM_LEADER`;
-- aplicar **Helmet**, **CORS restrito** e **Rate Limiting** (contra força bruta);
-- garantir, com **DTOs**, que o hash da senha **nunca** apareça nas respostas;
-- validar as **variáveis de ambiente com Zod** na inicialização (*fail-fast*).
+📖 **Documentação Swagger:** [https://pokemanager-api-eowk.onrender.com/api/docs](https://pokemanager-api-eowk.onrender.com/api/docs)
 
-Tudo o que foi construído nas entregas anteriores (catálogo, PostgreSQL/Prisma, PokéAPI, validação Zod e tratamento global de erros) continua funcionando.
+> ⏳ O plano gratuito do Render "dorme" após 15 minutos sem uso: a primeira requisição pode levar cerca de 1 minuto. A URL principal redireciona para o Swagger.
+
+Esta é a **Entrega 4 (Docker, Testes, CI/CD e Cloud Deploy)**, a última do projeto. Nesta etapa a aplicação passou a ter:
+
+- **Dockerfile multi-stage** (3 estágios) e **`docker-compose.yml`** que sobe a API + PostgreSQL com um comando;
+- **17 testes unitários** dos casos de uso com repositórios em memória (incluindo o limite de 6 Pokémons) e **9 testes E2E** com Supertest (Register, Login, Catch e List);
+- **pipeline de CI no GitHub Actions** com lint, typecheck, testes (com PostgreSQL) e build do Docker a cada push e Pull Request;
+- **deploy em nuvem**: API no **Render** e banco PostgreSQL no **Neon**, com o Swagger funcionando em produção.
+
+Ela soma o que foi construído nas entregas anteriores: catálogo de Pokémons e Clean Architecture (Entrega 1), PostgreSQL/Prisma, PokéAPI e validação com Zod (Entrega 2), e autenticação JWT, RBAC e hardening OWASP (Entrega 3).
 
 ---
 
@@ -104,7 +107,7 @@ Qualquer erro lançado em qualquer camada chega ao **`errorHandler`**, que monta
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **Node.js 20+**
+- **Node.js 22**
 - **TypeScript** (modo estrito, com path aliases)
 - **Express 5**
 - **PostgreSQL 17**
@@ -118,11 +121,41 @@ Qualquer erro lançado em qualquer camada chega ao **`errorHandler`**, que monta
 - **jsonwebtoken** (JWT)
 - **Helmet**, **cors** e **express-rate-limit** (segurança HTTP)
 - **dotenv** + **Zod** (validação das variáveis de ambiente)
+- **Docker** (imagem multi-stage) e **Docker Compose**
+- **Jest** + **ts-jest** (testes unitários) e **Supertest** (testes E2E)
+- **GitHub Actions** (CI: lint, typecheck, testes e Docker)
+- **Render** (hospedagem da API) e **Neon** (PostgreSQL em nuvem)
 - **Git e GitHub**
 
 ---
 
 ## 🚀 Como Executar o Projeto
+
+### Opção 1 — Com Docker (recomendado)
+
+Pré-requisito: **Docker** e **Docker Compose** instalados.
+
+```bash
+# 1. Clone o repositório
+git clone https://github.com/Davi394/pokemon-manager-api.git
+
+# 2. Acesse a pasta
+cd pokemon-manager-api
+
+# 3. Configure as variáveis de ambiente (no PowerShell: Copy-Item .env.example .env)
+cp .env.example .env
+
+# 4. Suba a API + PostgreSQL (a primeira vez constrói a imagem)
+docker compose up -d --build
+```
+
+A API fica em `http://localhost:3333` e o Swagger em `http://localhost:3333/api/docs`. O contêiner aplica as migrations sozinho ao iniciar (`prisma migrate deploy`). O compose usa um PostgreSQL próprio (a porta do banco não é exposta, para não conflitar com um PostgreSQL local) e valores de exemplo para as variáveis que não estiverem no `.env`.
+
+Para parar: `docker compose down` (ou `docker compose down -v` para apagar também os dados do banco).
+
+> Os testes não rodam dentro do compose: veja a seção **🧪 Testes Automatizados**.
+
+### Opção 2 — Sem Docker (PostgreSQL local)
 
 ### Pré-requisitos
 
@@ -229,16 +262,98 @@ Todas as variáveis são validadas com **Zod** na inicialização. `PORT`, `NODE
 
 ---
 
+## 🧪 Testes Automatizados
+
+Os testes usam **Jest** (com `ts-jest`) e **Supertest** e ficam na pasta `tests/`:
+
+| Tipo | Onde | O que cobre | Precisa de banco? |
+|---|---|---|---|
+| Unitários (17) | `tests/unit/` | Casos de uso isolados com repositórios em memória e dublês (`FakeHashProvider`, gateway falso da PokéAPI): cadastro, login, captura (limite de 6 Pokémons), soltar Pokémon e troca de papel | Não |
+| E2E (9) | `tests/integration/` | Rotas HTTP de ponta a ponta com Supertest: Register, Login, Catch e List | Sim, um PostgreSQL de **testes** |
+
+```bash
+# Testes unitários (não precisam de banco)
+npm run test:unit
+
+# Cobertura dos testes unitários
+npm run test:coverage
+```
+
+**Para os testes E2E** é preciso um banco separado, cujo nome termine em `_test`:
+
+1. Crie o banco: `psql -U postgres -c "CREATE DATABASE pokemanager_test;"`
+2. Crie o `.env.test` copiando o `.env` (`cp .env .env.test`; no PowerShell, `Copy-Item .env .env.test`) e, nele, troque o nome do banco na `DATABASE_URL` para `pokemanager_test` e o `NODE_ENV` para `test`. O `.env.test` não é versionado.
+3. Rode:
+
+```bash
+npm run test:db:migrate     # cria as tabelas no banco de testes
+npm run test:integration    # roda os testes E2E
+npm test                    # roda unitários + E2E
+```
+
+> 🔒 Antes de cada teste E2E as tabelas são esvaziadas. Por segurança, essa limpeza **se recusa a rodar** se o nome do banco não terminar em `_test`, protegendo os bancos de desenvolvimento e de produção. A PokéAPI é simulada nos testes (o `fetch` é substituído por uma resposta fixa), então eles não dependem da internet.
+
+---
+
+## 🐳 Docker
+
+O `Dockerfile` usa **multi-stage build** (Aula 21) com `node:22-alpine`:
+
+| Estágio | O que faz |
+|---|---|
+| `deps` | Instala só as dependências de produção (`npm ci --omit=dev`) |
+| `builder` | Instala tudo, gera o Prisma Client e compila TypeScript → JavaScript (`npm run build`) |
+| `runner` | Imagem final: só as dependências de produção, o código compilado e as migrations; roda como o usuário `node` (não root) |
+
+Ao iniciar, o contêiner executa `prisma migrate deploy` e depois `node dist/src/main/server.js`.
+
+O `docker-compose.yml` sobe dois serviços: `postgres` (PostgreSQL 17, com *healthcheck*) e `api` (construída pelo `Dockerfile`), que só inicia depois que o banco estiver pronto.
+
+---
+
+## 🔄 Integração Contínua (GitHub Actions)
+
+O arquivo `.github/workflows/ci.yml` roda a **cada push e a cada Pull Request**, com três jobs:
+
+| Job | Etapas |
+|---|---|
+| **Lint e Typecheck** | `npm ci` → `prisma generate` → `npm run lint` → `npm run typecheck` |
+| **Testes (unitários + E2E)** | Sobe um PostgreSQL temporário → `prisma migrate deploy` → `npm run test:ci` (26 testes com cobertura) |
+| **Docker (build + compose)** | `docker compose up -d --build` → confere o Swagger, uma rota pública e um cadastro gravando no banco → mostra os logs → derruba os contêineres |
+
+O selo **CI** no topo deste README mostra o resultado mais recente na `main`.
+
+---
+
+## ☁️ Deploy (Render + Neon)
+
+| Parte | Serviço | Detalhes |
+|---|---|---|
+| API | **Render** (Web Service, runtime Docker, plano Free) | Publica automaticamente a cada push na `main`, usando o mesmo `Dockerfile` |
+| Banco | **Neon** (PostgreSQL gerenciado) | As migrations são aplicadas pelo próprio contêiner a cada deploy |
+
+As variáveis de produção (`NODE_ENV=production`, `DATABASE_URL` do Neon, `JWT_SECRET` exclusivo de produção e `JWT_EXPIRES_IN`) ficam **apenas no painel do Render**, nunca no repositório. A `PORT` é definida pelo próprio Render. Em produção, a API confia no proxy do Render (`trust proxy`) para identificar o IP real no rate limit, e o Swagger usa um servidor relativo (`/api/v1`), por isso funciona tanto local quanto em produção.
+
+---
+
 ## 📜 Scripts Disponíveis
 
 | Comando | Função |
 |---|---|
 | `npm run dev` | Gera o Swagger e inicia o servidor em modo de desenvolvimento |
-| `npm run build` | Gera o Swagger e compila o projeto TypeScript |
-| `npm run lint` | Analisa o código utilizando ESLint e Prettier |
+| `npm run build` | Gera o Swagger, compila o TypeScript, resolve os aliases (`tsc-alias`) e copia o `swagger-output.json` para `dist/` |
+| `npm start` | Executa a versão compilada (`dist/`), como em produção |
+| `npm run typecheck` | Verifica os tipos do TypeScript sem gerar arquivos |
+| `npm run lint` | Analisa `src/` e `tests/` com ESLint e Prettier |
 | `npm run lint:fix` | Executa o ESLint aplicando correções automáticas quando possível |
-| `npm run format` | Executa o Prettier para padronizar a formatação dos arquivos |
+| `npm run format` | Formata `src/` e `tests/` com o Prettier |
 | `npm run swagger` | Gera o arquivo da especificação Swagger/OpenAPI |
+| `npm test` | Roda os testes unitários e depois os E2E |
+| `npm run test:unit` | Roda só os testes unitários (sem banco) |
+| `npm run test:integration` | Roda só os testes E2E, carregando o `.env.test` |
+| `npm run test:db:migrate` | Aplica as migrations no banco de testes (`.env.test`) |
+| `npm run test:coverage` | Testes unitários com relatório de cobertura |
+| `npm run test:ci` | Todos os testes com cobertura (usado no GitHub Actions) |
 
 ### Comandos do Prisma
 
@@ -646,6 +761,12 @@ O `InMemoryPokemonRepository` continua no projeto, mas não é mais utilizado pe
 - **Entrega 3 — `app.ts` e `server.ts`:** a configuração da API fica no `app.ts` (middlewares na ordem da Aula 15) e o `server.ts` apenas inicia o servidor. Isso permite testar a API com Supertest sem abrir porta.
 - **Entrega 3 — `AppError` estende `Error`:** necessário para a integração com o `cors` e para ter *stack trace* nos logs; o formato das respostas de erro não mudou.
 - **Entrega 3 — sanitização:** não foi aplicado o `express-mongo-sanitize` da Aula 15, porque o banco é relacional (o Prisma usa consultas parametrizadas) e o Zod já rejeita entradas fora do formato.
+- **Entrega 4 — Node 22:** usado no Docker e no CI (a linha 20 saiu de suporte em 2026).
+- **Entrega 4 — validação do Docker:** como o ambiente de desenvolvimento não suporta Docker Desktop, a imagem e o compose são validados pelo job de Docker do GitHub Actions e pelo build do Render.
+- **Entrega 4 — Prisma CLI em `dependencies`:** o contêiner roda `prisma migrate deploy` ao iniciar com a mesma versão do Prisma Client, sem baixar outra versão na hora.
+- **Entrega 4 — banco no Neon:** a especificação lista Neon, Supabase ou Mongo Atlas. A API usa a conexão direta do Neon (uma única instância de longa duração), com `connect_timeout` para o banco "acordar" do modo de espera.
+- **Entrega 4 — testes:** Jest 29 com `jest.config.js`; a PokéAPI é simulada com `jest.spyOn(fetch)` nos testes E2E; o `.env.test` é carregado com o comando `dotenv run` do próprio pacote `dotenv`.
+- **Entrega 4 — URL principal:** `GET /` redireciona para `/api/docs`.
 
 ---
 
@@ -657,6 +778,9 @@ O `InMemoryPokemonRepository` continua no projeto, mas não é mais utilizado pe
 - **Troca de papel só no próximo login:** o papel fica gravado no token; quem for promovido precisa fazer login de novo.
 - **Refresh token sem rota de renovação:** o refresh token é emitido e guardado no login, mas ainda não existe uma rota para trocá-lo por um novo access token (não exigida pela especificação).
 - **Rate limit em memória:** os contadores ficam na memória do processo; reiniciar o servidor zera as contagens.
+- **Render gratuito "dorme":** após 15 minutos sem uso, a primeira requisição pode levar cerca de 1 minuto.
+- **Testes E2E fora do compose:** eles precisam de um PostgreSQL de testes acessível pela máquina (o banco do compose não expõe a porta); no CI, um PostgreSQL temporário é criado automaticamente.
+- **Cobertura sem limite mínimo:** o relatório de cobertura é gerado, mas não há um percentual mínimo obrigatório no CI.
 
 ---
 
@@ -669,6 +793,8 @@ http://localhost:3333/api/docs
 ```
 
 As rotas estão organizadas em cinco grupos: **Auth**, **Me**, **Pokemons**, **Pokedex** e **Trainers**. As rotas protegidas aparecem com um cadeado e podem ser testadas pelo botão **Authorize** (veja *Testando pelo Swagger*).
+
+Em produção, a documentação está em [https://pokemanager-api-eowk.onrender.com/api/docs](https://pokemanager-api-eowk.onrender.com/api/docs).
 
 ---
 
@@ -709,6 +835,13 @@ Na Entrega 3, foram validados também:
 - `PATCH /trainers/:id/role` com `200` (GYM_LEADER), `403` (TRAINER), `401`, `400` e `404`;
 - cabeçalhos do Helmet, CORS com `403` para origem desconhecida e `429` após 5 tentativas de login;
 - servidor recusando iniciar com `JWT_SECRET` curto.
+
+Na Entrega 4, foram validados também:
+
+- build de produção local (`npm run build` + `npm start`) com o Swagger usando o servidor relativo `/api/v1`;
+- job de Docker do GitHub Actions verde: imagem multi-stage construída, compose no ar, Swagger respondendo e cadastro gravado no PostgreSQL do compose;
+- deploy no Render com as 4 migrations aplicadas no Neon e, em produção, register, login, captura (com a PokéAPI real) e listagem do time pelo Swagger;
+- 17 testes unitários e 9 testes E2E passando localmente e no CI (26 testes, com PostgreSQL temporário).
 
 ---
 
